@@ -1,0 +1,10 @@
+{
+  "name": "ep03-spec-driven-design-e-tasks",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ep. 03 - Na Pratica, Dev: Spec-Driven Design (SDD) com IA, Criterios de Aceite Given/When/Then e Tasks",
+  "scripts": {
+    "test": "node --test test/orders.test.js",
+    "verify": "node scripts/verify_sdd.js"
+  }
+}
