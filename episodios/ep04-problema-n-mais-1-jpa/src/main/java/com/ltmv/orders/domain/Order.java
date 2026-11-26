@@ -21,9 +21,9 @@ public class Order {
     @Column(nullable = false)
     private String status;
 
-    // Caminho A (armadilha): FetchType.EAGER global NAO resolve N+1 em JPQL (findAll)
-    // e ainda forca carregamento de itens em consultas que nao precisam deles!
-    @OneToMany(mappedBy = "order", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
+    // Regra de Ouro: FetchType.LAZY em todas as associacoes.
+    // Controlamos o fetch por consulta (@EntityGraph, JOIN FETCH ou DTO Projection).
+    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 
     protected Order() {}

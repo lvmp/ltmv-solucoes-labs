@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,22 +57,50 @@ class OrderNPlusOneTest {
     }
 
     @Test
-    void shouldFetch500OrdersWithoutNPlusOne() {
+    void shouldFetch500OrdersViaEntityGraphInSingleQuery() {
         long startNs = System.nanoTime();
-        List<OrderSummaryDto> summaries = orderReportService.listOrderSummaries();
+        List<OrderSummaryDto> summaries = orderReportService.listOrderSummariesViaEntityGraph();
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
 
         long queryCount = statistics.getPrepareStatementCount();
-        System.out.printf("[EP04-METRIC] Pedidos=%d | Queries SQL=%d | Tempo=%dms%n",
+        System.out.printf("[EP04-ENTITY-GRAPH] Pedidos=%d | Queries SQL=%d | Tempo=%dms%n",
                 summaries.size(), queryCount, elapsedMs);
 
         assertThat(summaries).hasSize(TOTAL_ORDERS);
         assertThat(summaries.getFirst().itemCount()).isEqualTo(2);
         assertThat(summaries.getFirst().totalCents()).isEqualTo(25000);
+        assertThat(queryCount).isEqualTo(1);
+    }
 
-        // Guardrail: nao pode disparar N+1 (maximo 2 queries)
-        assertThat(queryCount)
-                .as("Esperava no maximo 2 queries SQL para 500 pedidos, mas executou %d (N+1!)", queryCount)
-                .isLessThanOrEqualTo(2);
+    @Test
+    void shouldFetch500OrdersViaDtoProjectionInSingleQuery() {
+        long startNs = System.nanoTime();
+        List<OrderSummaryDto> summaries = orderReportService.listOrderSummaries();
+        long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
+
+        long queryCount = statistics.getPrepareStatementCount();
+        System.out.printf("[EP04-DTO-PROJECTION] Pedidos=%d | Queries SQL=%d | Tempo=%dms%n",
+                summaries.size(), queryCount, elapsedMs);
+
+        assertThat(summaries).hasSize(TOTAL_ORDERS);
+        assertThat(summaries.getFirst().itemCount()).isEqualTo(2);
+        assertThat(summaries.getFirst().totalCents()).isEqualTo(25000);
+        assertThat(queryCount).isEqualTo(1);
+    }
+
+    @Test
+    void shouldPaginateOrdersSafelyInTwoQueries() {
+        long startNs = System.nanoTime();
+        List<OrderSummaryDto> page = orderReportService.listOrderSummariesPaginated(PageRequest.of(0, 50));
+        long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
+
+        long queryCount = statistics.getPrepareStatementCount();
+        System.out.printf("[EP04-PAGINATED-2STEP] Pedidos=%d | Queries SQL=%d | Tempo=%dms%n",
+                page.size(), queryCount, elapsedMs);
+
+        assertThat(page).hasSize(50);
+        assertThat(page.getFirst().itemCount()).isEqualTo(2);
+        assertThat(page.getFirst().totalCents()).isEqualTo(25000);
+        assertThat(queryCount).isEqualTo(2);
     }
 }
