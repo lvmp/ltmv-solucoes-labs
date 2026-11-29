@@ -11,13 +11,13 @@ import java.util.List;
 
 public interface ShippingAuditRepository extends JpaRepository<ShippingAudit, Long> {
 
-    // BUG REAL EM PRODUCAO: falta CAST(:metadata AS jsonb) no PostgreSQL!
-    // Em testes com Mockito, essa query NUNCA e executada e o teste fica "verde"!
+    // CORRIGIDO E VALIDADO NO POSTGRESQL REAL VIA TESTCONTAINERS:
+    // CAST(:metadata AS jsonb) + ON CONFLICT (order_code) DO UPDATE
     @Modifying
     @Transactional
     @Query(value = """
         INSERT INTO shipping_audits (order_code, modality, amount, metadata)
-        VALUES (:orderCode, :modality, :amount, :metadata)
+        VALUES (:orderCode, :modality, :amount, CAST(:metadata AS jsonb))
         ON CONFLICT (order_code) DO UPDATE
         SET modality = EXCLUDED.modality,
             amount = EXCLUDED.amount,
