@@ -1,18 +1,27 @@
-# Ep. 04 — A Sexta-Feira em que o Banco Travou: O Problema N+1 no Java/Spring Boot
+# Ep. 04 — Problema N+1 no Spring Boot & JPA: De 501 para 1 Query SQL
 
-Laboratório oficial do episódio 04 do canal **Na Prática, Dev** (`@NaPraticaDev`) / **In Practice, Dev** (`@InPracticeDev`).
+Laboratório oficial do canal **Na Prática, Dev** (`@NaPraticaDev`) / **In Practice, Dev** (`@InPracticeDev`).
 
-## Branches Passo a Passo
+## Branches Didáticas Passo a Passo
 
-- `ep04/01-problema`: `findAll()` iterando relacionamento `LAZY` em 500 pedidos → **501 queries SQL** (teste falha).
-- `ep04/02-caminho-a`: armadilha do `FetchType.EAGER` global → continua disparando **501 queries SQL** em JPQL (`findAll()`) e carrega itens à toa quando só queremos o status.
-- `ep04/03-solucao-final`: `FetchType.LAZY` em tudo + `@EntityGraph` / `JOIN FETCH` (**1 query**) + **DTO Projection** (**1 query agregada**) + paginação segura em **2 queries** (todos os testes verdes).
+1. **`ep04/01-problema`** — `findAll()` iterando relacionamento `LAZY` em 500 pedidos → **501 queries SQL** (`309ms`, teste falha).
+2. **`ep04/02-caminho-a`** — Armadilha do `FetchType.EAGER` global → continua disparando **501 queries SQL** no `findAll()` (`368ms`, teste falha).
+3. **`ep04/03-caminho-b-batchsize`** — Rede de segurança com `hibernate.default_batch_fetch_size=50` → reduz para **11 queries SQL** em cláusulas `IN (...)`.
+4. **`ep04/04-entitygraph-escrita`** — `FetchType.LAZY` global + `open-in-view=false` + `@EntityGraph(attributePaths = "items")` → **1 query SQL** (`160ms`, ideal para escrita).
+5. **`ep04/03-solucao-final`** *(e alias `ep04/05-solucao-final-dto-paginacao`)* — Solução completa: `@EntityGraph` (**1 query**) + **DTO Projection** com Java `record` (**1 query agregada**) + **Paginação segura em 2 queries** (sem `HHH90003004`) + guardrail de contagem SQL no CI (**3/3 testes verdes**).
+
+---
 
 ## Como Rodar em 1 Comando
 
+### Opção 1 — Docker-First (Zero instalação de JDK/Gradle na máquina)
+```bash
+cd episodios/ep04-problema-n-mais-1-jpa
+docker compose run --rm lab
+```
+
+### Opção 2 — Local (Java 21 já instalado)
 ```bash
 cd episodios/ep04-problema-n-mais-1-jpa
 ./gradlew test
 ```
-
-> Opcionalmente, suba o PostgreSQL 16 local com `docker compose up -d`.
