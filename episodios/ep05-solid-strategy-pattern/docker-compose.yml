@@ -1,0 +1,11 @@
+services:
+  lab:
+    build: .
+    working_dir: /app
+    volumes:
+      - .:/app
+      - gradle-cache:/root/.gradle
+    command: ["./gradlew", "test", "--no-daemon"]
+
+volumes:
+  gradle-cache:
